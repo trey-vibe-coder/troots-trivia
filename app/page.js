@@ -1,66 +1,263 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
+import { useRef, useState, useCallback, useEffect } from 'react';
+import { useGameState, SCREENS } from '@/hooks/useGameState';
+import { LEVEL_META } from '@/data/levelMeta';
+import { useTimer } from '@/hooks/useTimer';
+import { useAudio } from '@/hooks/useAudio';
+import { useConfetti } from '@/hooks/useConfetti';
+import { useDistractions } from '@/hooks/useDistractions';
+import { useLeaderboard } from '@/hooks/useLeaderboard';
+import IntroScreen from '@/components/screens/IntroScreen';
+import LevelIntro from '@/components/screens/LevelIntro';
+import GameScreen from '@/components/screens/GameScreen';
+import LevelComplete from '@/components/screens/LevelComplete';
+import FinalScreen from '@/components/screens/FinalScreen';
+import TimeUpPopup from '@/components/popups/TimeUpPopup';
+import TooBadPopup from '@/components/popups/TooBadPopup';
+import ConfettiCanvas from '@/components/effects/ConfettiCanvas';
 
-export default function Home() {
+export default function TriviaGame() {
+  // DOM refs
+  const canvasRef = useRef(null);
+  const distractionLayerRef = useRef(null);
+  const crackOverlayRef = useRef(null);
+  const gameScreenRef = useRef(null);
+  const marqueeRef = useRef(null);
+  const qTextRef = useRef(null);
+  const ansZoneRef = useRef(null);
+
+  // UI state
+  const [answerStates, setAnswerStates] = useState([null, null, null]);
+  const [feedbackVisible, setFeedbackVisible] = useState(false);
+  const [feedbackCorrect, setFeedbackCorrect] = useState(false);
+  const [feedbackIcon, setFeedbackIcon] = useState('');
+  const [feedbackMsg, setFeedbackMsg] = useState('');
+  const [currentLevelScore, setCurrentLevelScore] = useState(0);
+
+  // Refs to break circular deps
+  const showTimeUpRef = useRef(null);
+  const handleRestartRef = useRef(null);
+
+  const { fire: fireConfetti } = useConfetti(canvasRef);
+  const { muted, initAudio, playTheme, stopMusic, toggleMute } = useAudio();
+  const { scores: leaderboardScores, saveScore } = useLeaderboard();
+
+  const distHooks = useDistractions(distractionLayerRef, crackOverlayRef, gameScreenRef, marqueeRef);
+
+  // Timer uses a ref-forwarded callback to avoid stale closure
+  const timerExpireCb = useCallback(() => {
+    showTimeUpRef.current?.();
+  }, []);
+  const timer = useTimer(timerExpireCb);
+
+  const gameState = useGameState({
+    onLevelTheme: playTheme,
+    onConfetti: fireConfetti,
+    onClearDist: distHooks.clearDist,
+  });
+
+  // Wire up the showTimeUp ref
+  useEffect(() => {
+    showTimeUpRef.current = gameState.showTimeUp;
+  }, [gameState.showTimeUp]);
+
+  const resetQuestionUI = useCallback(() => {
+    setAnswerStates([null, null, null]);
+    setFeedbackVisible(false);
+    setFeedbackCorrect(false);
+    setFeedbackIcon('');
+    setFeedbackMsg('');
+  }, []);
+
+  const loadQuestion = useCallback(() => {
+    resetQuestionUI();
+    timer.stop();
+    timer.hide();
+    const lvl = gameState.currentLevelRef.current;
+    const { theme } = LEVEL_META[lvl];
+    if (gameState.isTimed()) {
+      timer.start();
+    }
+    distHooks.rollChaos(lvl, theme, qTextRef, ansZoneRef);
+  }, [resetQuestionUI, timer, gameState, distHooks]);
+
+  // Track screen changes to trigger loadQuestion on entering game screen
+  const prevScreenRef = useRef(null);
+  const prevQRef = useRef(-1);
+
+  useEffect(() => {
+    if (gameState.screen === SCREENS.GAME && prevScreenRef.current !== SCREENS.GAME) {
+      prevQRef.current = gameState.currentQ;
+      loadQuestion();
+    }
+    prevScreenRef.current = gameState.screen;
+  }, [gameState.screen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (gameState.screen === SCREENS.GAME && prevQRef.current !== gameState.currentQ && prevQRef.current !== -1) {
+      prevQRef.current = gameState.currentQ;
+      loadQuestion();
+    }
+  }, [gameState.currentQ]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleAnswer = useCallback((idx) => {
+    const correct = gameState.handleAnswer(idx);
+    timer.stop();
+    const q = gameState.getCurrentQuestion();
+    const newStates = [null, null, null];
+    if (q) {
+      newStates[q.c] = 'correct';
+      if (!correct) newStates[idx] = 'wrong';
+    }
+    setAnswerStates(newStates);
+    setFeedbackVisible(true);
+    setFeedbackCorrect(correct);
+    setFeedbackIcon(correct ? '✓' : '✗');
+    setFeedbackMsg(q?.f || (correct ? 'Nice one!' : 'Better luck next time!'));
+    if (correct) {
+      fireConfetti(40, 1500);
+    } else if (gameState.currentLevelRef.current >= 1) {
+      distHooks.spawnFullScreenCrack();
+    }
+  }, [gameState, timer, fireConfetti, distHooks]);
+
+  const handleNext = useCallback(() => {
+    const result = gameState.nextQuestion();
+    if (result === 'level_complete') {
+      timer.stop();
+      const lvlScore = gameState.showLevelComplete();
+      setCurrentLevelScore(lvlScore);
+    }
+    // else currentQ increments and the useEffect fires loadQuestion
+  }, [gameState, timer]);
+
+  const handleAfterLevel = useCallback(() => {
+    const result = gameState.afterLevel();
+    if (result === 'final') {
+      timer.stop();
+      stopMusic();
+      saveScore(gameState.scoreRef.current);
+      gameState.showFinal();
+    }
+  }, [gameState, timer, stopMusic, saveScore]);
+
+  const handleRestart = useCallback(() => {
+    timer.stop();
+    gameState.restartGame();
+    resetQuestionUI();
+    prevScreenRef.current = null;
+    prevQRef.current = -1;
+  }, [gameState, timer, resetQuestionUI]);
+
+  handleRestartRef.current = handleRestart;
+
+  const handlePopupNo = useCallback(() => {
+    gameState.popupNo();
+    const lvl = gameState.currentLevelRef.current;
+    const theme = LEVEL_META[lvl]?.theme || 'arcade';
+    distHooks.spawnWave(10, theme);
+    distHooks.doScreenInvert();
+    distHooks.spawnFullScreenCrack();
+    setTimeout(() => distHooks.doScreenInvert(), 600);
+    setTimeout(() => distHooks.spawnFullScreenCrack(), 800);
+    setTimeout(() => distHooks.doScreenGlitch(), 400);
+    setTimeout(() => distHooks.doScreenGlitch(), 1000);
+  }, [gameState, distHooks]);
+
+  const handleStartGame = useCallback(() => {
+    initAudio();
+    gameState.startGame();
+    resetQuestionUI();
+    prevScreenRef.current = null;
+    prevQRef.current = -1;
+  }, [initAudio, gameState, resetQuestionUI]);
+
+  // Init audio on first click anywhere
+  useEffect(() => {
+    const onFirstClick = () => initAudio();
+    document.addEventListener('click', onFirstClick, { once: true });
+    return () => document.removeEventListener('click', onFirstClick);
+  }, [initAudio]);
+
+  const currentQ = gameState.getCurrentQuestion();
+  const { screen } = gameState;
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <>
+      {/* Fixed overlays */}
+      <div id="crack-overlay" ref={crackOverlayRef} />
+      <button
+        id="mute-btn"
+        className={`mute-btn${muted ? ' muted' : ''}`}
+        onClick={toggleMute}
+        title="Toggle Music"
+      >
+        {muted ? '♪̸' : '♪'}
+      </button>
+      <div id="crt-overlay" />
+      <div id="crt-flicker" />
+      <div id="level-bg-fx" />
+      <ConfettiCanvas ref={canvasRef} />
+      <div id="distraction-layer" ref={distractionLayerRef} />
+
+      {/* Screens — only render active screen */}
+      {screen === SCREENS.INTRO && (
+        <IntroScreen onStart={handleStartGame} marqueeRef={marqueeRef} />
+      )}
+      {screen === SCREENS.LEVEL && (
+        <LevelIntro
+          currentLevel={gameState.currentLevel}
+          onBeginLevel={gameState.beginLevel}
+          marqueeRef={marqueeRef}
         />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.js file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      )}
+      {screen === SCREENS.GAME && (
+        <GameScreen
+          ref={gameScreenRef}
+          currentLevel={gameState.currentLevel}
+          currentQ={gameState.currentQ}
+          score={gameState.score}
+          question={currentQ}
+          answerStates={answerStates}
+          answered={gameState.answered}
+          timerSeconds={timer.seconds}
+          timerActive={timer.active}
+          timerWarning={timer.warning}
+          feedbackVisible={feedbackVisible}
+          feedbackCorrect={feedbackCorrect}
+          feedbackIcon={feedbackIcon}
+          feedbackMsg={feedbackMsg}
+          onAnswer={handleAnswer}
+          onNext={handleNext}
+          marqueeRef={marqueeRef}
+          qTextRef={qTextRef}
+          ansZoneRef={ansZoneRef}
+        />
+      )}
+      {screen === SCREENS.COMPLETE && (
+        <LevelComplete
+          currentLevel={gameState.currentLevel}
+          levelScore={currentLevelScore}
+          onAfterLevel={handleAfterLevel}
+        />
+      )}
+      {screen === SCREENS.FINAL && (
+        <FinalScreen
+          score={gameState.score}
+          levelScores={gameState.levelScores}
+          leaderboardScores={leaderboardScores}
+          currentRunScore={gameState.score}
+          onRestart={handleRestart}
+        />
+      )}
+
+      {/* Popups */}
+      <TimeUpPopup
+        visible={gameState.timeUpVisible}
+        onYes={gameState.popupYes}
+        onNo={handlePopupNo}
+      />
+      <TooBadPopup visible={gameState.tooBadVisible} />
+    </>
   );
 }
