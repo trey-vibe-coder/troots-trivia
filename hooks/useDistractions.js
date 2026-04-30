@@ -5,6 +5,11 @@ import { getEmojiPool } from '@/data/emojis';
 
 const ANIMS = ['driftLR','driftRL','dropDown','crazyBounce','zigzagDown','wobblePlace','spiralIn'];
 
+function prefersReducedMotion() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export function useDistractions(distractionLayerRef, crackOverlayRef, gameScreenRef, marqueeRef) {
   const timersRef = useRef([]);
 
@@ -212,58 +217,51 @@ export function useDistractions(distractionLayerRef, crackOverlayRef, gameScreen
   }, [spawnEmoji, spawnText]);
 
   const rollChaos = useCallback((levelIdx, theme, qTextRef, ansZoneRef) => {
+    if (prefersReducedMotion()) return;
     const lvl = levelIdx;
-    const intensity = 0.25 + lvl * 0.12;
+    const intensity = 0.20 + lvl * 0.10;
 
-    if (Math.random() < intensity * 0.45)
+    if (Math.random() < intensity * 0.40)
       addTimer(() => spawnWave(1 + Math.floor(Math.random() * (1 + Math.floor(lvl / 2))), theme), 300 + Math.random() * 1500);
     if (Math.random() < intensity)
       addTimer(() => spawnText(theme), 500 + Math.random() * 2500);
     if (Math.random() < intensity - 0.1)
       addTimer(spawnColorFlash, 800 + Math.random() * 3000);
-    if (Math.random() < 0.12 + lvl * 0.04)
-      addTimer(doScreenShake, 1000 + Math.random() * 3500);
-    if (Math.random() < 0.18 + lvl * 0.06)
-      addTimer(hijackMarquee, 400 + Math.random() * 2000);
-    if (Math.random() < 0.06 + lvl * 0.04)
-      addTimer(doScreenInvert, 1500 + Math.random() * 4000);
-    if (Math.random() < 0.08 + lvl * 0.05)
-      addTimer(doScreenGlitch, 1000 + Math.random() * 3000);
     if (Math.random() < 0.10 + lvl * 0.03)
-      addTimer(doCursorMess, 800 + Math.random() * 2500);
-    if (lvl >= 2 && Math.random() < 0.12 + lvl * 0.04)
+      addTimer(doScreenShake, 1000 + Math.random() * 3500);
+    if (Math.random() < 0.15 + lvl * 0.05)
+      addTimer(hijackMarquee, 400 + Math.random() * 2000);
+    if (Math.random() < 0.06 + lvl * 0.03)
+      addTimer(doScreenGlitch, 1000 + Math.random() * 3000);
+    if (lvl >= 2 && Math.random() < 0.10 + lvl * 0.03)
       addTimer(doHueShift, 1200 + Math.random() * 3000);
-    if (lvl >= 1 && Math.random() < 0.10 + lvl * 0.03)
-      addTimer(() => doTextSizeFlicker(qTextRef), 2000 + Math.random() * 4000);
-    if (lvl >= 3 && Math.random() < 0.10)
-      addTimer(() => doAnswerShuffle(ansZoneRef), 1500 + Math.random() * 3000);
-    if (lvl >= 1 && Math.random() < 0.15 + lvl * 0.05)
-      addTimer(() => spawn3DBugs(2 + lvl), 1500 + Math.random() * 2000);
-    if (lvl >= 1 && Math.random() < 0.10 + lvl * 0.08)
+    if (lvl >= 2 && Math.random() < 0.12 + lvl * 0.04)
+      addTimer(() => spawn3DBugs(1 + Math.floor(lvl / 2)), 1500 + Math.random() * 2000);
+    if (lvl >= 2 && Math.random() < 0.08 + lvl * 0.05)
       addTimer(spawnFullScreenCrack, 2000 + Math.random() * 3000);
-    if (lvl >= 2 && Math.random() < 0.15 + lvl * 0.05)
-      for (let i = 0; i < 2 + lvl; i++)
+    if (lvl >= 3 && Math.random() < 0.12 + lvl * 0.04)
+      for (let i = 0; i < 1 + lvl; i++)
         addTimer(spawnGlitchBar, 500 + i * 300 + Math.random() * 2000);
-    if (lvl >= 2 && Math.random() < 0.08 + lvl * 0.04)
+    if (lvl >= 3 && Math.random() < 0.06 + lvl * 0.03)
       addTimer(spawnFakeError, 1500 + Math.random() * 4000);
-    if (lvl >= 3 && Math.random() < 0.12 + lvl * 0.03)
+    if (lvl >= 4 && Math.random() < 0.10)
       addTimer(spawnStaticNoise, 800 + Math.random() * 3000);
 
-    if (theme === 'gta' && Math.random() < 0.3) {
+    if (theme === 'gta' && Math.random() < 0.25) {
       addTimer(() => {
         let c = 0;
         const fl = setInterval(() => {
-          document.body.style.boxShadow = c % 2 === 0 ? 'inset 0 0 80px rgba(255,0,0,0.15)' : 'inset 0 0 80px rgba(0,0,255,0.15)';
+          document.body.style.boxShadow = c % 2 === 0 ? 'inset 0 0 80px rgba(255,0,0,0.12)' : 'inset 0 0 80px rgba(0,0,255,0.12)';
           c++;
-          if (c > 6) { clearInterval(fl); document.body.style.boxShadow = ''; }
-        }, 150);
+          if (c > 4) { clearInterval(fl); document.body.style.boxShadow = ''; }
+        }, 180);
       }, 1000 + Math.random() * 3000);
     }
     if (theme === 'geocities') {
-      for (let i = 0; i < 2; i++) addTimer(spawnFakeError, 500 + i * 2000 + Math.random() * 1500);
-      for (let i = 0; i < 3; i++) addTimer(spawnGlitchBar, 300 + i * 500 + Math.random() * 1000);
+      addTimer(spawnFakeError, 800 + Math.random() * 1500);
+      for (let i = 0; i < 2; i++) addTimer(spawnGlitchBar, 300 + i * 500 + Math.random() * 1000);
     }
-  }, [addTimer, spawnWave, spawnText, spawnColorFlash, doScreenShake, hijackMarquee, doScreenInvert, doScreenGlitch, doCursorMess, doHueShift, doTextSizeFlicker, doAnswerShuffle, spawn3DBugs, spawnFullScreenCrack, spawnGlitchBar, spawnFakeError, spawnStaticNoise]);
+  }, [addTimer, spawnWave, spawnText, spawnColorFlash, doScreenShake, hijackMarquee, doScreenGlitch, doHueShift, spawn3DBugs, spawnFullScreenCrack, spawnGlitchBar, spawnFakeError, spawnStaticNoise]);
 
   return { clearDist, rollChaos, spawnWave, spawnFullScreenCrack, doScreenInvert, doScreenGlitch };
 }

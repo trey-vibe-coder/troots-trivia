@@ -16,7 +16,7 @@ export default function LevelIntro({ currentLevel, onBeginLevel, marqueeRef }) {
           <p className="level-desc">{m.desc}</p>
           <div className="level-info">
             <span className="info-box">10 Q&apos;S</span>
-            <span className="info-box">3 CHOICES</span>
+            <span className="info-box">{currentLevel >= 3 ? '4 CHOICES' : '3 CHOICES'}</span>
             <span className="info-box">TIMED</span>
           </div>
           <button className="retro-btn" onClick={onBeginLevel}>► READY ◄</button>

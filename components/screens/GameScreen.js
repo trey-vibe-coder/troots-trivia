@@ -3,7 +3,7 @@ import { forwardRef } from 'react';
 import CabinetFrame from '@/components/cabinet/CabinetFrame';
 import { LEVEL_META } from '@/data/levelMeta';
 
-const LETTERS = ['A', 'B', 'C'];
+const LETTERS = ['A', 'B', 'C', 'D'];
 
 const GameScreen = forwardRef(function GameScreen({
   currentLevel, currentQ, score,

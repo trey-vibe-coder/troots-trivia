@@ -28,6 +28,7 @@ export function useGameState({ onLevelTheme, onConfetti, onClearDist }) {
   const scoreRef = useRef(0);
   const levelScoresRef = useRef([]);
   const answeredRef = useRef(false);
+  const startLevelRef = useRef(0);
 
   const syncLevel = useCallback((v) => { setCurrentLevel(v); currentLevelRef.current = v; }, []);
   const syncQ = useCallback((v) => { setCurrentQ(v); currentQRef.current = v; }, []);
@@ -35,12 +36,14 @@ export function useGameState({ onLevelTheme, onConfetti, onClearDist }) {
   const syncLevelScores = useCallback((v) => { setLevelScores(v); levelScoresRef.current = v; }, []);
   const syncAnswered = useCallback((v) => { setAnswered(v); answeredRef.current = v; }, []);
 
-  const startGame = useCallback(() => {
+  const startGame = useCallback((startLevel = 0) => {
+    const lvl = Math.max(0, Math.min(4, startLevel | 0));
+    startLevelRef.current = lvl;
     levelsRef.current = buildGameQuestions();
-    syncLevel(0); syncQ(0); syncScore(0); syncLevelScores([]);
+    syncLevel(lvl); syncQ(0); syncScore(0); syncLevelScores([]);
     syncAnswered(false);
     onClearDist?.();
-    const m = LEVEL_META[0];
+    const m = LEVEL_META[lvl];
     applyTheme(m.theme);
     onLevelTheme?.(m.theme);
     setScreen(SCREENS.LEVEL);
@@ -109,13 +112,18 @@ export function useGameState({ onLevelTheme, onConfetti, onClearDist }) {
     onClearDist?.();
     applyTheme('arcade');
     onConfetti?.(200, 5000);
+    try {
+      if (startLevelRef.current === 0 && typeof window !== 'undefined') {
+        localStorage.setItem('troot_completed', '1');
+      }
+    } catch {}
     setScreen(SCREENS.FINAL);
   }, [onClearDist, onConfetti]);
 
   const restartGame = useCallback(() => {
     setTimeUpVisible(false);
     setTooBadVisible(false);
-    startGame();
+    startGame(0);
   }, [startGame]);
 
   const popupYes = useCallback(() => {
@@ -137,6 +145,7 @@ export function useGameState({ onLevelTheme, onConfetti, onClearDist }) {
     screen, currentLevel, currentQ, score, levelScores, answered,
     timeUpVisible, tooBadVisible,
     levelsRef, currentLevelRef, currentQRef, scoreRef, levelScoresRef,
+    startLevelRef,
     startGame, beginLevel, getCurrentQuestion, isTimed,
     handleAnswer, nextQuestion, showLevelComplete, afterLevel, showFinal,
     restartGame, popupYes, popupNo, showTimeUp,

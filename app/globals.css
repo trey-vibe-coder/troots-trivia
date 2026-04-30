@@ -413,6 +413,42 @@ body.theme-geocities .distraction-text { font-family: 'Comic Neue', cursive; tex
 body.theme-geocities::after { content: '🚧 UNDER CONSTRUCTION 🚧'; position: fixed; bottom: 8px; right: 8px; font-family: 'Comic Neue', cursive; font-size: .65rem; font-weight: bold; color: #FF0000; background: #FFFF00; padding: 4px 8px; border: 2px solid #FF0000; z-index: 100; animation: blink .8s step-end infinite; pointer-events: none; }
 body.theme-geocities::before { content: 'You are visitor #000,420 | Best viewed 800x600 | Made with Notepad'; position: fixed; bottom: 8px; left: 8px; font-family: 'Courier New', monospace; font-size: .5rem; color: #808080; z-index: 100; pointer-events: none; }
 
+/* ═══ INTRO REDESIGN ═══ */
+.intro-inner { gap: .9rem; padding-top: 1.2rem!important; padding-bottom: 1.2rem!important; }
+.friend-score { font-family: 'Press Start 2P', monospace; font-size: .5rem; color: var(--accent); background: rgba(255,176,0,0.08); border: 1px solid var(--accent); padding: .5rem .7rem; border-radius: 2px; text-align: center; line-height: 1.5; }
+.friend-score strong { color: var(--gold); }
+.intro-section { width: 100%; display: flex; flex-direction: column; align-items: center; gap: .35rem; }
+.intro-section-title { font-family: 'Press Start 2P', monospace; font-size: .42rem; color: var(--accent); letter-spacing: .12em; opacity: .8; }
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: .35rem; width: 100%; max-width: 360px; }
+.cat-card { display: flex; flex-direction: column; gap: .15rem; padding: .35rem .4rem; border: 1px solid rgba(107,142,35,0.4); background: rgba(107,142,35,0.05); border-radius: 2px; text-align: center; }
+.cat-card-name { font-family: 'Press Start 2P', monospace; font-size: .38rem; color: var(--avocado); letter-spacing: .04em; }
+.cat-card-desc { font-family: 'VT323', monospace; font-size: .85rem; color: var(--cream); opacity: .7; line-height: 1; }
+.lvl-row { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: center; }
+.lvl-chip { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .35rem .45rem; border: 1px solid var(--gold); background: rgba(218,165,32,0.06); border-radius: 2px; min-width: 50px; }
+.lvl-chip-num { font-family: 'Press Start 2P', monospace; font-size: .5rem; color: var(--gold); }
+.lvl-chip-theme { font-family: 'VT323', monospace; font-size: .8rem; color: var(--cream); text-transform: uppercase; letter-spacing: .05em; }
+.lvl-chip-arcade { border-color: #33FF33; background: rgba(51,255,51,0.06); }
+.lvl-chip-arcade .lvl-chip-num { color: #33FF33; }
+.lvl-chip-surf { border-color: #4AB8E8; background: rgba(74,184,232,0.08); }
+.lvl-chip-surf .lvl-chip-num { color: #4AB8E8; }
+.lvl-chip-gta { border-color: #FFEE00; background: rgba(255,238,0,0.06); }
+.lvl-chip-gta .lvl-chip-num { color: #FFEE00; }
+.lvl-chip-terraria { border-color: #88CC44; background: rgba(136,204,68,0.06); }
+.lvl-chip-terraria .lvl-chip-num { color: #88CC44; }
+.lvl-chip-geocities { border-color: #FF00FF; background: rgba(255,0,255,0.06); }
+.lvl-chip-geocities .lvl-chip-num { color: #FF00FF; }
+.how-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .15rem; font-family: 'VT323', monospace; font-size: .95rem; color: var(--cream); opacity: .85; }
+.how-list li { padding-left: 1rem; position: relative; }
+.how-list li::before { content: '▸'; position: absolute; left: 0; color: var(--avocado); }
+.freeplay-toggle { font-family: 'Press Start 2P', monospace; font-size: .5rem; color: var(--accent); background: transparent; border: 1px dashed var(--accent); padding: .5rem .9rem; border-radius: 2px; margin-top: .4rem; letter-spacing: .08em; transition: all .15s; }
+.freeplay-toggle:hover { background: rgba(255,176,0,0.08); }
+.freeplay-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .4rem; width: 100%; max-width: 380px; }
+.freeplay-btn { font-size: .55rem!important; padding: .55rem .7rem!important; }
+.final-actions { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; margin-top: .5rem; }
+.share-btn { background: var(--avocado)!important; border-color: var(--gold)!important; }
+.share-btn:hover { background: var(--gold)!important; }
+.freeplay-tag { font-family: 'Press Start 2P', monospace; font-size: .35rem; color: var(--accent); letter-spacing: .12em; opacity: .7; margin-top: .2rem; }
+
 /* ═══ RESPONSIVE ═══ */
 @media (max-width: 520px) {
     .cabinet-frame { width: 98%; border-width: 3px; }
@@ -422,4 +458,54 @@ body.theme-geocities::before { content: 'You are visitor #000,420 | Best viewed 
     .ans-btn { padding: .6rem .7rem; font-size: 1rem; }
     .feedback-strip { flex-wrap: wrap; padding: .6rem; gap: .4rem; }
     .fb-msg { width: 100%; order: 3; }
+    /* bump small Press Start 2P labels for legibility on phones */
+    .coin-slot { font-size: .55rem; }
+    .cat-pill { font-size: .42rem; padding: .35rem .55rem; }
+    .info-box { font-size: .48rem; padding: .42rem .65rem; }
+    .hud-label { font-size: .4rem; }
+    .hud-val { font-size: .8rem; }
+    .cat-tag { font-size: .45rem; padding: .3rem .65rem; }
+    .blink-text { font-size: .65rem; }
+    .hs-mini { font-size: .5rem; }
+    .next-btn { font-size: .55rem; padding: .55rem .9rem; }
+    .bd-chip { font-size: .45rem; }
+    .hs-row { font-size: .48rem; padding: .4rem .55rem; }
+    .hs-rank, .hs-val { font-size: .48rem; }
+    .hs-date { font-size: .42rem; }
+    .hs-header { font-size: .55rem; }
+    .final-sub { font-size: .55rem; }
+    .complete-h { font-size: .9rem; }
+    .intro-section-title { font-size: .5rem; }
+    .cat-card-name { font-size: .45rem; }
+    .lvl-chip-num { font-size: .58rem; }
+    .freeplay-toggle { font-size: .58rem; }
+    body.theme-terraria .hud-label { font-size: .35rem; }
+    body.theme-terraria .hud-val { font-size: .7rem; }
+    body.theme-terraria .ans-letter { font-size: .5rem; }
+    body.theme-geocities .hud-label { font-size: .42rem; }
+    body.theme-gta .marquee-text { font-size: .6rem; }
 }
+
+/* ═══ REDUCED MOTION ═══ */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.001ms!important;
+        animation-iteration-count: 1!important;
+        transition-duration: 0.001ms!important;
+    }
+    #crt-flicker { display: none!important; }
+    #distraction-layer { display: none!important; }
+    #crack-overlay { display: none!important; }
+    .marquee-text { animation: none!important; transform: none!important; }
+    .title-trivia, .level-badge, .final-trophy, .blink-text, .coin-slot { animation: none!important; }
+    body.theme-geocities::after { animation: none!important; }
+    body.theme-geocities .level-badge { animation: none!important; color: #FF00FF!important; }
+}
+
+/* ═══ THEME CONTRAST FIXES ═══ */
+body.theme-surf .fb-msg { color: #FFF; }
+body.theme-gta .fb-msg { color: #DDDDCC; }
+body.theme-gta .hud-label { color: #C8C8A0; }
+body.theme-terraria .hud-label { font-size: .3rem; color: #B8A86A; }
+body.theme-terraria .fb-msg { color: #C8B888; }
+body.theme-geocities .fb-msg { color: #000; font-weight: bold; }

@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { useGameState, SCREENS } from '@/hooks/useGameState';
 import { LEVEL_META } from '@/data/levelMeta';
 import { useTimer } from '@/hooks/useTimer';
@@ -29,6 +29,12 @@ export default function TriviaGame() {
   // UI state
   const [answerStates, setAnswerStates] = useState([null, null, null]);
   const [feedbackVisible, setFeedbackVisible] = useState(false);
+  const friendScore = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    const p = new URLSearchParams(window.location.search).get('score');
+    const n = p ? parseInt(p, 10) : NaN;
+    return Number.isFinite(n) && n >= 0 && n <= 50 ? n : null;
+  }, []);
   const [feedbackCorrect, setFeedbackCorrect] = useState(false);
   const [feedbackIcon, setFeedbackIcon] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState('');
@@ -62,7 +68,7 @@ export default function TriviaGame() {
   }, [gameState.showTimeUp]);
 
   const resetQuestionUI = useCallback(() => {
-    setAnswerStates([null, null, null]);
+    setAnswerStates([null, null, null, null]);
     setFeedbackVisible(false);
     setFeedbackCorrect(false);
     setFeedbackIcon('');
@@ -104,7 +110,8 @@ export default function TriviaGame() {
     const correct = gameState.handleAnswer(idx);
     timer.stop();
     const q = gameState.getCurrentQuestion();
-    const newStates = [null, null, null];
+    const n = q?.a?.length || 3;
+    const newStates = new Array(n).fill(null);
     if (q) {
       newStates[q.c] = 'correct';
       if (!correct) newStates[idx] = 'wrong';
@@ -114,9 +121,11 @@ export default function TriviaGame() {
     setFeedbackCorrect(correct);
     setFeedbackIcon(correct ? '✓' : '✗');
     setFeedbackMsg(q?.f || (correct ? 'Nice one!' : 'Better luck next time!'));
+    const reduced = typeof window !== 'undefined' && window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (correct) {
-      fireConfetti(40, 1500);
-    } else if (gameState.currentLevelRef.current >= 1) {
+      if (!reduced) fireConfetti(40, 1500);
+    } else if (!reduced && gameState.currentLevelRef.current >= 1) {
       distHooks.spawnFullScreenCrack();
     }
   }, [gameState, timer, fireConfetti, distHooks]);
@@ -153,20 +162,20 @@ export default function TriviaGame() {
 
   const handlePopupNo = useCallback(() => {
     gameState.popupNo();
+    const reduced = typeof window !== 'undefined' && window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
     const lvl = gameState.currentLevelRef.current;
     const theme = LEVEL_META[lvl]?.theme || 'arcade';
-    distHooks.spawnWave(10, theme);
-    distHooks.doScreenInvert();
+    distHooks.spawnWave(6, theme);
     distHooks.spawnFullScreenCrack();
-    setTimeout(() => distHooks.doScreenInvert(), 600);
     setTimeout(() => distHooks.spawnFullScreenCrack(), 800);
     setTimeout(() => distHooks.doScreenGlitch(), 400);
-    setTimeout(() => distHooks.doScreenGlitch(), 1000);
   }, [gameState, distHooks]);
 
-  const handleStartGame = useCallback(() => {
+  const handleStartGame = useCallback((startLevel = 0) => {
     initAudio();
-    gameState.startGame();
+    gameState.startGame(startLevel | 0);
     resetQuestionUI();
     prevScreenRef.current = null;
     prevQRef.current = -1;
@@ -202,7 +211,7 @@ export default function TriviaGame() {
 
       {/* Screens — only render active screen */}
       {screen === SCREENS.INTRO && (
-        <IntroScreen onStart={handleStartGame} marqueeRef={marqueeRef} />
+        <IntroScreen onStart={handleStartGame} marqueeRef={marqueeRef} friendScore={friendScore} />
       )}
       {screen === SCREENS.LEVEL && (
         <LevelIntro
@@ -248,6 +257,7 @@ export default function TriviaGame() {
           leaderboardScores={leaderboardScores}
           currentRunScore={gameState.score}
           onRestart={handleRestart}
+          startLevel={gameState.startLevelRef.current}
         />
       )}
 

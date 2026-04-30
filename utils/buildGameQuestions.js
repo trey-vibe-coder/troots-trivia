@@ -1,4 +1,5 @@
 import { QUESTION_BANK } from '@/data/questions';
+import { getDecoy } from '@/data/decoys';
 
 function shuffleArray(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -6,6 +7,17 @@ function shuffleArray(arr) {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
+}
+
+function expandTo4(q) {
+  if (!q || !Array.isArray(q.a) || q.a.length >= 4) return q;
+  const decoy = getDecoy(q.category, q.a);
+  const insertAt = Math.floor(Math.random() * 4);
+  const newA = [...q.a];
+  newA.splice(insertAt, 0, decoy);
+  let newC = q.c;
+  if (insertAt <= q.c) newC = q.c + 1;
+  return { ...q, a: newA, c: newC };
 }
 
 export function buildGameQuestions() {
@@ -32,6 +44,10 @@ export function buildGameQuestions() {
   }
   shuffleArray(all);
   const levels = [];
-  for (let i = 0; i < 5; i++) levels.push(all.slice(i * 10, i * 10 + 10));
+  for (let i = 0; i < 5; i++) {
+    const slice = all.slice(i * 10, i * 10 + 10);
+    if (i >= 3) levels.push(slice.map(expandTo4));
+    else levels.push(slice);
+  }
   return levels;
 }
